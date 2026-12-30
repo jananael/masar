@@ -57,11 +57,12 @@ The site needs three parts, because Netlify hosts only the frontend here:
 |------|------|------------|
 | Frontend | Netlify | [netlify.toml](netlify.toml) |
 | API | Render | [render.yaml](render.yaml) |
-| Database | Neon (PostgreSQL) | `DATABASE_URL`, set on Render |
+| Database | Render (PostgreSQL) | [render.yaml](render.yaml) |
 
 Deploy the API first, then put its address in `netlify.toml` in place of `YOUR-API`. Netlify
 forwards `/api` to it, so the browser sees one site and the login cookie works without CORS.
-Secrets are entered on Render only, never in these files.
+Render creates the secrets itself, so none are in these files. Its free database expires 30 days
+after creation, so this setup is for trying the site, not for keeping real data.
 
 ## Test
 

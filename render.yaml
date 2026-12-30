@@ -1,17 +1,28 @@
-# Render runs the API. Values marked "sync: false" are typed into Render, not stored here.
+# Render runs the API and its database. No secret is stored in this file:
+# Render creates the database password and SECRET_KEY itself.
 services:
   - type: web
     name: masar-api
     runtime: python
     plan: free
+    region: frankfurt
     rootDir: backend
     buildCommand: uv sync --frozen --no-dev
     startCommand: uv run --no-dev alembic upgrade head && uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /docs
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: masar-db
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
-      - key: JSEARCH_API_KEY
-        sync: false
+      # Optional: add JSEARCH_API_KEY in Render's dashboard.
+
+databases:
+  # A free database expires 30 days after it is created.
+  - name: masar-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+    ipAllowList: [] # Only services on Render can connect.
