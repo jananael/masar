@@ -67,7 +67,7 @@ export const NO_FILTERS: Filters = { q: "", status: null, deadlineFrom: null, de
 
 export interface JobSearch {
   q: string;
-  country: string; // Two letters, such as JO.
+  country: string; // Two letters, such as JO, or empty for worldwide.
   internshipsOnly: boolean;
 }
 

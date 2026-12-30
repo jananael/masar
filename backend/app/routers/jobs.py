@@ -12,8 +12,8 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 @router.get("", response_model=JobSearchOut)
 def search_jobs(
     _: CurrentUser,  # Only logged-in users may search.
-    country: Annotated[str, Query(pattern="^[A-Z]{2}$")],
     q: Annotated[SafeText, Query(max_length=200)] = "",
+    country: Annotated[str, Query(pattern="^([A-Z]{2})?$")] = "",  # Empty means worldwide.
     internships_only: bool = True,
     page: Annotated[int, Query(ge=1, le=50)] = 1,
 ) -> JobSearchOut:

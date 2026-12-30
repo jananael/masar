@@ -21,7 +21,7 @@ const PAGES = [
   { hash: "#jobs", label: "Find jobs", Icon: Briefcase },
 ];
 
-const COUNTRY_KEY = "job-search-country";
+const COUNTRY_KEY = "job-search-place";
 const isCountry = (value: unknown): value is string => COUNTRIES.some((c) => c.code === value);
 
 /** The page comes from the address (#jobs), so refresh and the Back button work. */

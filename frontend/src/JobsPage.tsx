@@ -4,11 +4,13 @@ import { useState } from "react";
 
 import { api, type JobSearch } from "./api";
 import { Avatar } from "./Avatar";
+import { CompaniesToContact } from "./CompaniesToContact";
 import { COUNTRIES, countryName } from "./countries";
+import { searchLinks } from "./searchLinks";
 import { STATUS_LABEL, type Job } from "./types";
 import type { ApplyFlow } from "./useApply";
 
-const IDEAS = ["React", "Python", "Data", "Backend", "Design", "Marketing"];
+const IDEAS = ["Software", "Data", "Chemical engineering", "Mechanical engineering", "Design", "Marketing"];
 
 interface Props {
   flow: ApplyFlow;
@@ -61,11 +63,10 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
         </div>
         <select
           aria-label="Country"
-          required
           value={country}
           onChange={(e) => setCountry(e.target.value)}
         >
-          <option value="">Choose a country</option>
+          <option value="">Worldwide</option>
           {COUNTRIES.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
@@ -89,7 +90,6 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
               // Runs before the form submits, but q only updates afterwards, so search directly.
               onClick={(e) => {
                 setQ(idea);
-                if (!country) return;
                 e.preventDefault();
                 onSearch({ q: idea, country, internshipsOnly });
               }}
@@ -100,12 +100,24 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
         </div>
       </form>
       <p className="muted">
-        Remote jobs open to people in your country come from{" "}
+        Openings at international companies, mostly on-site, plus remote jobs from{" "}
         <a href="https://himalayas.app" target="_blank" rel="noreferrer">
           Himalayas
         </a>
-        .
+        . Check each posting for who can apply.
       </p>
+
+      {search !== null && (
+        <nav className="search-links" aria-label="Search other job sites">
+          <span>Same search on:</span>
+          {searchLinks(search).map((link) => (
+            <a key={link.name} href={link.url} target="_blank" rel="noreferrer">
+              {link.name}
+              <ExternalLink aria-hidden="true" />
+            </a>
+          ))}
+        </nav>
+      )}
 
       {failed.length > 0 && (
         <div className="error-box" role="alert">
@@ -117,7 +129,7 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
       )}
 
       {search === null ? (
-        <p className="empty">Choose a country and search to see open positions.</p>
+        <p className="empty">Search a field or skill to see open positions around the world.</p>
       ) : results.isPending ? (
         <div className="skeletons" role="status" aria-label="Searching">
           <div className="skeleton" />
@@ -135,10 +147,21 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
         failed.length === 0 && (
           <div className="empty" role="status">
             <p>
-              No {search.internshipsOnly ? "internships" : "jobs"} found for{" "}
-              {countryName(search.country)}. Try a broader title
+              No {search.internshipsOnly ? "internships" : "jobs"} found{" "}
+              {search.country ? `for ${countryName(search.country)}` : "worldwide"}. Try a broader title
               {search.internshipsOnly && " or include all job types"}.
             </p>
+            {search.country && (
+              <button
+                className="button primary"
+                onClick={() => {
+                  setCountry("");
+                  onSearch({ ...search, country: "" });
+                }}
+              >
+                Search worldwide
+              </button>
+            )}
             {search.internshipsOnly && (
               <button
                 className="button"
@@ -174,6 +197,10 @@ export function JobsPage({ flow, search, defaultCountry, onSearch }: Props) {
             </button>
           )}
         </>
+      )}
+
+      {search !== null && !results.isPending && (
+        <CompaniesToContact key={`${search.q}|${search.country}`} search={search} flow={flow} />
       )}
     </>
   );

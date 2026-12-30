@@ -22,8 +22,9 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 17.
 
 2. Optional: to add Google for Jobs results to **Find jobs**, subscribe to
    [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) and put the key in
-   `JSEARCH_API_KEY` in `backend/.env`. Without it, the search uses only
-   [Himalayas](https://himalayas.app), which lists remote jobs and needs no key.
+   `JSEARCH_API_KEY` in `backend/.env`. Without it, the search uses the
+   career pages of international companies (SmartRecruiters' public API) and
+   [Himalayas](https://himalayas.app) for remote jobs. Neither needs a key.
 
 3. Install the libraries, create the tables, and start the server from `backend`:
 

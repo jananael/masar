@@ -13,6 +13,22 @@ from app.schemas import JobOut, JobSearchOut
 
 HIMALAYAS_URL = "https://himalayas.app/jobs/api/search"
 JSEARCH_URL = "https://jsearch.p.rapidapi.com/search-v2"
+SMARTRECRUITERS_URL = "https://api.smartrecruiters.com/v1/companies/{}/postings"
+
+# International employers that publish their openings through SmartRecruiters' public API.
+COMPANIES = (
+    "AbbVie", "AccorHotel", "AECOM2", "Assystem", "AveryDennison", "BoschGroup", "CERN",
+    "Continental", "DeliveryHero", "Devoteam", "EgisGroup", "Eurofins", "Experian", "Lonza",
+    "Nagarro1", "NBCUniversal3", "OECD", "SGS", "Socotec", "Veolia", "Wabtec", "WesternDigital",
+)  # fmt: skip
+COMPANY_PAGE_SIZE = 100
+COMPANY_MAX_PAGES = 3
+COMPANY_MAX_JOBS = 100
+
+# The internship filter already covers these words, so sources need not match them.
+INTERN_WORDS = {"intern", "interns", "internship", "internships", "trainee", "student", "students"}
+# Too common to search on when a more specific word is present.
+COMMON_WORDS = {"engineer", "engineering", "developer", "job", "jobs", "in", "for", "a", "the"}
 
 CACHE_SECONDS = 60 * 60
 CACHE_MAX_ENTRIES = 500
@@ -20,7 +36,7 @@ CACHE_MAX_ENTRIES = 500
 
 class Search(NamedTuple):
     q: str
-    country: str  # Two capital letters, such as JO.
+    country: str  # Two capital letters, such as JO, or empty for the whole world.
     internships_only: bool
     page: int
 
@@ -56,11 +72,20 @@ def make_job(
     )
 
 
+def role_words(search: Search) -> list[str]:
+    words = search.q.split()
+    if search.internships_only:
+        words = [word for word in words if word.lower() not in INTERN_WORDS]
+    return words
+
+
 def search_himalayas(search: Search) -> Results:
-    """Remote jobs that accept people living in the chosen country. Needs no key."""
-    params = {"country": search.country, "page": search.page, "ai_training": "hide"}
-    if search.q:
-        params["q"] = search.q
+    """Remote jobs, only those open to people in the country if one is chosen. Needs no key."""
+    params = {"page": search.page, "ai_training": "hide"}
+    if search.country:
+        params["country"] = search.country
+    if words := role_words(search):
+        params["q"] = " ".join(words)
     if search.internships_only:
         params["employment_type"] = "Intern"
     found = get_json(HIMALAYAS_URL, params)["jobs"]
@@ -82,6 +107,82 @@ def search_himalayas(search: Search) -> Results:
     return Results([job for job in jobs if job], has_more=bool(found))
 
 
+def is_internship(posting: dict) -> bool:
+    marked = (posting.get("typeOfEmployment") or {}).get("id") == "intern" or (
+        posting.get("experienceLevel") or {}
+    ).get("id") == "internship"
+    # Some companies mark senior roles as internships by mistake.
+    return marked and "senior" not in posting["name"].lower()
+
+
+def company_postings(company: str, params: dict) -> list[dict]:
+    url = SMARTRECRUITERS_URL.format(company)
+    found = []
+    for page in range(COMPANY_MAX_PAGES):
+        answer = get_json(url, params | {"offset": page * COMPANY_PAGE_SIZE})
+        found += answer["content"]
+        if len(found) >= answer["totalFound"]:
+            break
+    return found
+
+
+def search_companies(search: Search) -> Results:
+    """Openings from companies' own career pages, mostly on-site. Needs no key."""
+    if search.page > 1:
+        return Results([], has_more=False)
+    words = role_words(search)
+    words = [word for word in words if word.lower() not in COMMON_WORDS] or words
+    topic = " ".join(words).replace('"', "")
+    params = {"limit": COMPANY_PAGE_SIZE}
+    if topic:
+        # Without quotes, SmartRecruiters returns jobs that match any one of the words.
+        params["q"] = f'"{topic}"' if " " in topic else topic
+    elif search.internships_only:
+        params["q"] = "internship"
+    if search.country:
+        params["country"] = search.country.lower()
+
+    postings = []
+    errors = []
+    with ThreadPoolExecutor(8) as pool:
+        for future in [pool.submit(company_postings, name, params) for name in COMPANIES]:
+            try:
+                postings += future.result()
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+                errors.append(error)
+    if len(errors) == len(COMPANIES):
+        raise errors[0]
+
+    if search.internships_only:
+        postings = [posting for posting in postings if is_internship(posting)]
+    # Newest first, then the ones that name the topic in their title above the rest.
+    postings.sort(key=lambda posting: posting.get("releasedDate") or "", reverse=True)
+    postings.sort(key=lambda posting: topic.lower() not in posting["name"].lower())
+
+    jobs = []
+    for posting in postings[:COMPANY_MAX_JOBS]:
+        place = posting.get("location") or {}
+        where = ", ".join(p.strip() for p in (place.get("fullLocation") or "").split(",") if p.strip())
+        if place.get("remote"):
+            where = f"{where} (remote)" if where else "Remote"
+        labels = [(posting.get(key) or {}).get("label") for key in ("industry", "function")]
+        company = posting["company"]
+        jobs.append(
+            make_job(
+                title=posting["name"].strip(),
+                company=company["name"],
+                location=where,
+                url=f"https://jobs.smartrecruiters.com/{company['identifier']}/{posting['id']}",
+                kind="Intern"
+                if is_internship(posting)
+                else (posting.get("typeOfEmployment") or {}).get("label"),
+                summary=", ".join(label for label in labels if label),
+                source="company career page",
+            )
+        )
+    return Results([job for job in jobs if job], has_more=False)
+
+
 JSEARCH_TYPES = {
     "INTERN": "Intern",
     "FULLTIME": "Full Time",
@@ -94,10 +195,9 @@ def search_jsearch(search: Search) -> Results:
     """Google for Jobs results, on-site jobs included. Only one page, to save the free quota."""
     if search.page > 1:
         return Results([], has_more=False)
-    params = {
-        "query": search.q or ("internship" if search.internships_only else "jobs"),
-        "country": search.country.lower(),
-    }
+    params = {"query": search.q or ("internship" if search.internships_only else "jobs")}
+    if search.country:
+        params["country"] = search.country.lower()
     if search.internships_only:
         params["employment_types"] = "INTERN"
     headers = {
@@ -146,7 +246,7 @@ def cached(name: str, source: Callable[[Search], Results], search: Search) -> Re
 
 def search_all(search: Search) -> JobSearchOut:
     """Ask every source at once. If one fails, still return what the others found."""
-    sources = {"Himalayas": search_himalayas}
+    sources = {"Company career pages": search_companies, "Himalayas": search_himalayas}
     if settings.jsearch_api_key:
         sources = {"Google for Jobs": search_jsearch} | sources
 

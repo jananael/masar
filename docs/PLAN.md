@@ -91,7 +91,9 @@ erDiagram
 
 ## Job search (added after version 1)
 
-- **Sources:** Himalayas (remote jobs open to a country, no key) and, with a key, JSearch (Google for Jobs results). Google has no public job search API of its own.
+- **Sources:** career pages of a fixed list of international companies through SmartRecruiters' public API (mostly on-site), Himalayas (remote jobs) and, with a key, JSearch (Google for Jobs results). Without a country, the search is worldwide.
+- **Companies to contact:** a hand-picked list in `frontend/src/companies.ts`, shown under the results by field and country, for writing to companies that have not posted an opening.
+- **Links instead of scraping:** LinkedIn, Bayt, Akhtaboot and Google Jobs offer no open search API, so the page links to the same search on each site.
 - **Through the backend:** this keeps the API key secret, lets answers be cached for an hour, and turns each source's format into one. If one source fails, results from the other still show.
 - **Apply:** opens the posting in a new tab and adds the job to the board as Saved. When the user returns, the app asks whether they applied; "Yes" moves it to Applied. It has to ask, because another site cannot report whether the form was sent.
 
