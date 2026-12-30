@@ -78,6 +78,9 @@ export const api = {
   login: (email: string, password: string) =>
     request<User>("POST", "/auth/login", { email, password }),
   logout: () => request<void>("POST", "/auth/logout"),
+  forgotPassword: (email: string) => request<void>("POST", "/auth/forgot-password", { email }),
+  resetPassword: (token: string, password: string) =>
+    request<User>("POST", "/auth/reset-password", { token, password }),
 
   list: ({ q, status, deadlineFrom, deadlineTo }: Filters) => {
     const params = new URLSearchParams();

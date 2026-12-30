@@ -66,9 +66,8 @@ OptionalUrl = Annotated[
 Notes = Annotated[str, StringConstraints(max_length=10_000), AfterValidator(_no_nul)]
 
 
-class LoginRequest(BaseModel):
+class EmailRequest(BaseModel):
     email: EmailStr
-    password: str = Field(max_length=128)
 
     @field_validator("email")
     @classmethod
@@ -76,8 +75,20 @@ class LoginRequest(BaseModel):
         return value.lower()
 
 
-class RegisterRequest(LoginRequest):
-    password: str = Field(min_length=8, max_length=128)
+class LoginRequest(EmailRequest):
+    password: str = Field(max_length=128)
+
+
+NewPassword = Annotated[str, Field(min_length=8, max_length=128)]
+
+
+class RegisterRequest(EmailRequest):
+    password: NewPassword
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(max_length=200)
+    password: NewPassword
 
 
 class UserOut(BaseModel):

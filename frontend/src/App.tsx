@@ -1,14 +1,35 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api, ApiError } from "./api";
 import { AuthPage, type AuthMode } from "./AuthPage";
 import { Home } from "./Home";
 import type { User } from "./types";
 
+/** The token of a password reset link, which looks like /#reset=TOKEN. */
+function tokenInAddress(): string | null {
+  return location.hash.startsWith("#reset=") ? location.hash.slice("#reset=".length) : null;
+}
+
 export function App() {
   const client = useQueryClient();
   const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const [resetToken, setResetToken] = useState(tokenInAddress);
+
+  useEffect(() => {
+    function takeToken() {
+      const token = tokenInAddress();
+      if (token === null) return;
+      setResetToken(token);
+      // Keep the token out of the browser history.
+      history.replaceState(null, "", location.pathname);
+    }
+    takeToken();
+    // Pasting the link into an open tab only changes the hash, without a reload.
+    window.addEventListener("hashchange", takeToken);
+    return () => window.removeEventListener("hashchange", takeToken);
+  }, []);
+
   const me = useQuery<User | null>({
     queryKey: ["me"],
     queryFn: () =>
@@ -50,9 +71,20 @@ export function App() {
       </div>
     );
   }
-  return me.data ? (
+  return me.data && resetToken === null ? (
     <Home key={me.data.id} user={me.data} onLogOut={logOut} />
   ) : (
-    <AuthPage mode={authMode} onModeChange={setAuthMode} onLoggedIn={switchUser} />
+    <AuthPage
+      mode={authMode}
+      resetToken={resetToken}
+      onModeChange={(mode) => {
+        setResetToken(null);
+        setAuthMode(mode);
+      }}
+      onLoggedIn={(user) => {
+        setResetToken(null);
+        switchUser(user);
+      }}
+    />
   );
 }

@@ -26,7 +26,11 @@ You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 17.
    career pages of international companies (SmartRecruiters' public API) and
    [Himalayas](https://himalayas.app) for remote jobs. Neither needs a key.
 
-3. Install the libraries, create the tables, and start the server from `backend`:
+3. Optional: to send password reset emails, create a [Brevo](https://www.brevo.com) account,
+   verify a sender, and set `BREVO_API_KEY` and `EMAIL_FROM` in `backend/.env`. Without
+   them, the reset link is printed in the API's terminal.
+
+4. Install the libraries, create the tables, and start the server from `backend`:
 
    ```powershell
    uv sync
@@ -61,6 +65,8 @@ The site needs three parts, because Netlify hosts only the frontend here:
 | Frontend | Netlify | [netlify.toml](netlify.toml) |
 | API | Render | [render.yaml](render.yaml) |
 | Database | Render (PostgreSQL) | [render.yaml](render.yaml) |
+
+Password reset emails need `BREVO_API_KEY` and `EMAIL_FROM` in Render's dashboard.
 
 The API is live on Render, and its address is in `netlify.toml`. Netlify
 forwards `/api` to it, so the browser sees one site and the login cookie works without CORS.

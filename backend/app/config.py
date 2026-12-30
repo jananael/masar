@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 SESSION_LIFETIME = timedelta(days=7)
+RESET_LIFETIME = timedelta(minutes=30)
 UPCOMING_DAYS = 14
 
 
@@ -21,6 +22,11 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # Optional. Adds Google for Jobs results to the job search, through JSearch.
     jsearch_api_key: str = ""
+    # Where the site is served. Password reset links point here.
+    app_url: str = "http://localhost:5173"
+    # Both are needed to send email. The sender must be verified in Brevo.
+    brevo_api_key: str = ""
+    email_from: str = ""
 
     @field_validator("database_url")
     @classmethod

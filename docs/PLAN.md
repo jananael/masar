@@ -26,12 +26,19 @@ That keeps the login cookie first-party and avoids CORS.
 erDiagram
     users ||--o{ applications : owns
     applications ||--o{ status_history : records
+    users ||--o| password_resets : requests
 
     users {
         int id PK
         varchar email UK
         varchar password_hash
+        int session_version
         timestamptz created_at
+    }
+    password_resets {
+        int user_id PK, FK
+        varchar token_hash UK
+        timestamptz expires_at
     }
     applications {
         int id PK
@@ -70,6 +77,8 @@ erDiagram
 | POST | `/api/auth/register` | Create an account and log in |
 | POST | `/api/auth/login` | Log in |
 | POST | `/api/auth/logout` | Log out |
+| POST | `/api/auth/forgot-password` | Email a reset link; same answer whether or not the account exists |
+| POST | `/api/auth/reset-password` | Set a new password with the link's token and log in |
 | GET | `/api/auth/me` | Current user |
 | GET | `/api/applications` | List; filters: `q`, `status` (repeatable), `deadline_from`, `deadline_to` |
 | POST | `/api/applications` | Create |
@@ -84,6 +93,9 @@ erDiagram
 - **Login:** a signed token (JWT) in an `HttpOnly`, `SameSite=Lax` cookie. Page JavaScript cannot read it.
 - **Passwords:** hashed with Argon2. The plain password is never stored or logged.
 - **Login attempts:** 10 failed logins for one email, then a 15-minute wait (429). Counted in memory, so it assumes one server process.
+- **Password reset:** the emailed link holds a random token that works once, for 30 minutes. Only its SHA-256 hash is stored, one per user, so a new link replaces the old one. Each address gets at most 3 emails an hour.
+- **Sessions after a reset:** the login token carries the user's `session_version`. A reset raises it, which logs out every older session.
+- **Email service:** Brevo, over HTTPS. If sending fails, the API logs it without the address or the link.
 - **Ownership:** every application query filters by the logged-in user's id. Another user's application returns 404, not 403, so its existence is not revealed.
 - **Response rate:** (interview + offer + rejected) / (all applications except saved). With nothing applied yet, it shows no value instead of 0%.
 - **Upcoming deadlines:** the next 14 days, for saved applications only, since a deadline no longer matters after applying.
@@ -99,4 +111,4 @@ erDiagram
 
 ## Not in version 1
 
-Password reset by email, file uploads, reminders, and manual card ordering inside a column.
+File uploads, reminders, and manual card ordering inside a column.

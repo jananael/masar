@@ -18,14 +18,18 @@ if not (make_url(test_url).database or "").endswith("_test"):
 os.environ["DATABASE_URL"] = test_url
 os.environ["SECRET_KEY"] = "only-for-tests-" + "x" * 32
 os.environ["COOKIE_SECURE"] = "false"
-os.environ["JSEARCH_API_KEY"] = ""  # The tests never use a real key.
+# The tests never use a real key or send a real email.
+os.environ["JSEARCH_API_KEY"] = ""
+os.environ["BREVO_API_KEY"] = ""
+os.environ["EMAIL_FROM"] = ""
+os.environ["APP_URL"] = "https://masar.test"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
-from app import login_limit  # noqa: E402
+from app import rate_limit  # noqa: E402
 from app.database import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -47,7 +51,8 @@ def schema():
 def empty_tables(schema):
     with engine.begin() as connection:
         connection.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
-    login_limit._attempts.clear()
+    for limit in (rate_limit.logins, rate_limit.reset_emails, rate_limit.all_reset_emails):
+        limit.clear()
 
 
 @pytest.fixture

@@ -1,4 +1,7 @@
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 import jwt
 from argon2 import PasswordHasher
@@ -26,13 +29,18 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return password_hash is not None
 
 
-def create_token(user_id: int, lifetime: timedelta) -> str:
-    payload = {"sub": str(user_id), "exp": datetime.now(UTC) + lifetime}
+class SessionToken(NamedTuple):
+    user_id: int
+    version: int
+
+
+def create_token(user_id: int, lifetime: timedelta, version: int = 0) -> str:
+    payload = {"sub": str(user_id), "ver": version, "exp": datetime.now(UTC) + lifetime}
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
-def read_token(token: str) -> int | None:
-    """Return the user id, or None if the token is invalid or expired."""
+def read_token(token: str) -> SessionToken | None:
+    """Return what the token says, or None if it is invalid or expired."""
     try:
         payload = jwt.decode(
             token,
@@ -40,6 +48,16 @@ def read_token(token: str) -> int | None:
             algorithms=[ALGORITHM],
             options={"require": ["sub", "exp"]},
         )
-        return int(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError):
+        # Tokens from before versions existed count as version 0.
+        return SessionToken(int(payload["sub"]), int(payload.get("ver", 0)))
+    except (jwt.InvalidTokenError, ValueError, TypeError):
         return None
+
+
+def new_reset_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_reset_token(token: str) -> str:
+    """A fast hash is enough here: the token is random, so it cannot be guessed."""
+    return hashlib.sha256(token.encode()).hexdigest()
