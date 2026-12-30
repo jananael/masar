@@ -8,9 +8,9 @@
   NODE_VERSION = "24"
 
 # Forward API calls to the backend. Status 200 keeps the address in the browser the same,
-# so the login cookie belongs to this site. Replace YOUR-API after deploying the backend.
+# so the login cookie belongs to this site.
 [[redirects]]
   from = "/api/*"
-  to = "https://YOUR-API.onrender.com/api/:splat"
+  to = "https://masar-api-279l.onrender.com/api/:splat"
   status = 200
   force = true

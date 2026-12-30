@@ -49,7 +49,7 @@ Open http://localhost:5173 and create an account. Vite forwards
 
 `npm.cmd run build` checks the types and builds the production files into `dist`.
 
-## Deployment (prepared, not done yet)
+## Deployment
 
 The site needs three parts, because Netlify hosts only the frontend here:
 
@@ -59,7 +59,7 @@ The site needs three parts, because Netlify hosts only the frontend here:
 | API | Render | [render.yaml](render.yaml) |
 | Database | Render (PostgreSQL) | [render.yaml](render.yaml) |
 
-Deploy the API first, then put its address in `netlify.toml` in place of `YOUR-API`. Netlify
+The API is live on Render, and its address is in `netlify.toml`. Netlify
 forwards `/api` to it, so the browser sees one site and the login cookie works without CORS.
 Render creates the secrets itself, so none are in these files. Its free database expires 30 days
 after creation, so this setup is for trying the site, not for keeping real data.
