@@ -1,0 +1,27 @@
+[project]
+name = "masar-api"
+version = "0.1.0"
+description = "API for tracking internship and job applications"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "fastapi>=0.170.6",
+    "httpx2>=2.18.4",
+    "psycopg[binary]>=3.3.11",
+    "pydantic-settings>=2.16.4",
+    "pydantic[email]>=2.14.4",
+    "pyjwt>=2.15.1",
+    "sqlalchemy>=2.1.10",
+    "tzdata>=2026.6",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

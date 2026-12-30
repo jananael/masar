@@ -1,0 +1,74 @@
+# Masar
+
+A web app for tracking internship and job applications. "Masar" is Arabic for "path".
+The database keeps its original name, `job_tracker`. The design is in [docs/PLAN.md](docs/PLAN.md).
+
+**Status:** the backend and frontend are ready and run locally. Deployment is next.
+
+**Stack:** React, TypeScript, Vite, TanStack Query, dnd-kit and Lucide icons; FastAPI, SQLAlchemy, Alembic and PostgreSQL.
+
+## Run the backend (Windows, PowerShell)
+
+You need [uv](https://docs.astral.sh/uv/) and PostgreSQL 17.
+
+1. From `backend`, run the one-time database setup. It asks for your `postgres` password,
+   creates the user and both databases, and fills in `backend/.env`:
+
+   ```powershell
+   python scripts/setup_database.py
+   ```
+
+2. Optional: to add Google for Jobs results to **Find jobs**, subscribe to
+   [JSearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) and put the key in
+   `JSEARCH_API_KEY` in `backend/.env`. Without it, the search uses only
+   [Himalayas](https://himalayas.app), which lists remote jobs and needs no key.
+
+3. Install the libraries, create the tables, and start the server from `backend`:
+
+   ```powershell
+   uv sync
+   uv run alembic upgrade head
+   uv run uvicorn app.main:app --reload
+   ```
+
+Interactive API docs are then at http://localhost:8000/docs.
+
+If Windows reports "The filename or extension is too long", move the project to a shorter path.
+
+## Run the frontend
+
+You need Node.js. Keep the backend running, then in a second terminal, from `frontend`:
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open http://localhost:5173 and create an account. Vite forwards
+`/api` requests to the backend on port 8000.
+
+`npm.cmd run build` checks the types and builds the production files into `dist`.
+
+## Deployment (prepared, not done yet)
+
+The site needs three parts, because Netlify hosts only the frontend here:
+
+| Part | Host | Setup file |
+|------|------|------------|
+| Frontend | Netlify | [netlify.toml](netlify.toml) |
+| API | Render | [render.yaml](render.yaml) |
+| Database | Neon (PostgreSQL) | `DATABASE_URL`, set on Render |
+
+Deploy the API first, then put its address in `netlify.toml` in place of `YOUR-API`. Netlify
+forwards `/api` to it, so the browser sees one site and the login cookie works without CORS.
+Secrets are entered on Render only, never in these files.
+
+## Test
+
+From `backend`:
+
+```powershell
+uv run pytest
+```
+
+The tests run on the separate `job_tracker_test` database and empty it each time.

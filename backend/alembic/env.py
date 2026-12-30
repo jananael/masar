@@ -1,0 +1,10 @@
+from alembic import context
+
+from app import models  # noqa: F401  (registers the tables on Base.metadata)
+from app.database import Base, engine
+
+# The database URL comes from app settings, so it is never written in alembic.ini.
+with engine.connect() as connection:
+    context.configure(connection=connection, target_metadata=Base.metadata)
+    with context.begin_transaction():
+        context.run_migrations()
