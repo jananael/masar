@@ -3,7 +3,9 @@
 A web app for tracking internship and job applications. "Masar" is Arabic for "path".
 The database keeps its original name, `job_tracker`. The design is in [docs/PLAN.md](docs/PLAN.md).
 
-**Status:** the backend and frontend are ready and run locally. Deployment is next.
+**Live:** https://masar-jana.netlify.app (create a free account to look inside; the first load can take about a minute).
+
+Built by Jana Hijaz with help from Claude Code.
 
 **Stack:** React, TypeScript, Vite, TanStack Query, dnd-kit and Lucide icons; FastAPI, SQLAlchemy, Alembic and PostgreSQL.
 
